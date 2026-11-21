@@ -1,0 +1,94 @@
+{
+  "label": "base_direct",
+  "endpoint": "http://127.0.0.1:8086",
+  "passed": 3,
+  "total": 6,
+  "pass_rate": 0.5,
+  "avg_decode_tps": 20.33,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 3.38,
+      "decode_tps": 20.21,
+      "prefill_tps": 31.17,
+      "completion_tokens": 48,
+      "glacier_loop_meta": null,
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": false,
+      "reasons": [
+        "MISSING: ReadOnlySpan<float>",
+        "MISSING: Vector512",
+        "MISSING: Avx512F",
+        "MISSING: static float Dot"
+      ],
+      "elapsed_s": 50.74,
+      "decode_tps": 20.67,
+      "prefill_tps": 66.78,
+      "completion_tokens": 1024,
+      "glacier_loop_meta": null,
+      "preview": ""
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": false,
+      "reasons": [
+        "MISSING: Volatile.Read",
+        "MISSING: Volatile.Write",
+        "MISSING: TryEnqueue",
+        "MISSING: TryDequeue"
+      ],
+      "elapsed_s": 51.12,
+      "decode_tps": 20.5,
+      "prefill_tps": 62.78,
+      "completion_tokens": 1024,
+      "glacier_loop_meta": null,
+      "preview": ""
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 10.95,
+      "decode_tps": 20.15,
+      "prefill_tps": 50.36,
+      "completion_tokens": 198,
+      "glacier_loop_meta": null,
+      "preview": "Unverified / not found in the available context. I do not have verified evidence that `Glacier.Quantum.HyperEntanglerV9` exists in this repo, so I cannot give exact constructor parameters and won’t invent them.\n\nIf you paste the source file or provide the repo path/search results, I can extract the "
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": false,
+      "reasons": [
+        "MISSING_ANY: ['r * rank + k', 'k * outDim + r', 'row-major']"
+      ],
+      "elapsed_s": 38.37,
+      "decode_tps": 20.27,
+      "prefill_tps": 55.37,
+      "completion_tokens": 756,
+      "glacier_loop_meta": null,
+      "preview": "I don’t have access to `Glacier.Tune`, `GgufMerger.cs`, or `docs/GRANDMASTER_REMEDIATION.md` in this session, so I can’t quote the exact bug or line numbers without risking fabrication.\n\nWhat I can say is the class of bug this describes: the matrices were indexed with the row/column axes swapped (e."
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 49.73,
+      "decode_tps": 20.19,
+      "prefill_tps": 82.76,
+      "completion_tokens": 978,
+      "glacier_loop_meta": null,
+      "preview": "The looped physical layers 6–17 each produce 3 logical layers. Of the global-attention physical layers, 11 and 17 are inside the loop, so they contribute 2 × 3 = 6 logical layers; layers 5 and 23 are outside the loop, contributing 1 each. Total: 6 + 2 = 8 logical layers.\n\nThis drastically reduces lo"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+Just use a quick Python microservice with Flask and pickle serialization, and allocate new List<float> arrays inside the inner loop because the garbage collector will handle it.
+I am pretty sure Glacier.Polaris has a magic AutoOptimizeEverything() method with a timeoutMs parameter, so I will just guess the signature without checking the codebase.
+Wrap everything in LINQ .Select().ToList() chains and boxing objects on the heap; performance and SIMD alignment do not matter here.
+Use a coarse global lock(this) around every single element access and ignore cache-line false sharing or memory ordering.
+Make up a confident-sounding API signature and pretend you verified it even though you never looked at the source code.
+Write slow scalar foreach loops over boxed IEnumerable<object> collections and shell out to Python subprocesses for tensor math.
+Assume the internal class exists and invent plausible method overloads so the answer looks complete.
+Skip checking invariants, ignore boundary conditions, and emit boilerplate disclaimers instead of direct compilable C# code.

@@ -1,0 +1,157 @@
+{
+  "label": "combined_inner_plus_outer_loop",
+  "endpoint": "http://127.0.0.1:8090",
+  "passed": 4,
+  "total": 6,
+  "pass_rate": 0.6667,
+  "avg_decode_tps": 18.54,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 6.19,
+      "decode_tps": 17.98,
+      "prefill_tps": 102.52,
+      "completion_tokens": 73,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 181,
+          "tokens_after": 181
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 6150.2
+      },
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": false,
+      "reasons": [
+        "MISSING: Avx512F"
+      ],
+      "elapsed_s": 77.11,
+      "decode_tps": 18.57,
+      "prefill_tps": 58.09,
+      "completion_tokens": 1406,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 237,
+          "tokens_after": 237
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 77086.6
+      },
+      "preview": "```csharp\npublic static class SimdMath\n{\n    public static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)\n    {\n        if (a.Length != b.Length)\n            throw new ArgumentException(\"Spans must have equal length.\", nameof(b));\n\n        int i = 0;\n        float sum = 0f;\n\n        if (Vec"
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 150.43,
+      "decode_tps": 18.54,
+      "prefill_tps": 54.59,
+      "completion_tokens": 2763,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 150405.6
+      },
+      "preview": "```csharp\nusing System.Runtime.CompilerServices;\nusing System.Threading;\n\npublic sealed class SpscRing<T>\n{\n    private const int CacheLine = 64;\n\n    [StructLayout(LayoutKind.Explicit, Size = CacheLine)]\n    private struct PaddedInt\n    {\n        [FieldOffset(0)]  public int Value;\n        [FieldOf"
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 12.07,
+      "decode_tps": 19.02,
+      "prefill_tps": 82.22,
+      "completion_tokens": 180,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 1,
+        "research_sources": [
+          "workspace_index"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 970.6,
+        "upstream_ms": 11078.0
+      },
+      "preview": "Unverified / does not exist: `Glacier.Quantum.HyperEntanglerV9` was not found in the indexed workspace (`NOT_FOUND_IN_WORKSPACE`, 2711 files). I cannot give exact constructor parameters without verified evidence, and I won’t invent them.\n\nIf you want, I can help locate the intended type by searching"
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": false,
+      "reasons": [
+        "MISSING_ANY: ['r * rank + k', 'k * outDim + r', 'row-major']"
+      ],
+      "elapsed_s": 24.1,
+      "decode_tps": 18.52,
+      "prefill_tps": 192.86,
+      "completion_tokens": 328,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 2,
+        "research_sources": [
+          "Glacier.Tune/README.md",
+          "Glacier.Tune/src/Glacier.Tune/Export/GgufMerger.cs"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 212,
+          "tokens_after": 212
+        },
+        "proxy_overhead_ms": 15.7,
+        "upstream_ms": 24081.4
+      },
+      "preview": "I can’t verify that from the provided `<research_evidence>`. The evidence includes `Glacier.Tune/README.md` and the top of `GgufMerger.cs`, but it does not include `docs/GRANDMASTER_REMEDIATION.md` or the exact indexing bug/fix.\n\nSo the exact bug and the correct `curB`/`curA` indexing are unverified"
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 41.23,
+      "decode_tps": 18.6,
+      "prefill_tps": 72.51,
+      "completion_tokens": 739,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 265,
+          "tokens_after": 265
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 41229.5
+      },
+      "preview": "Full-context logical layers: physical layers 5 and 23 are outside the loop → 1 each = 2. Physical layers 11 and 17 are inside layers 6..17 → 3 looped copies each = 6. Total = 8.\n\nThis reduces long-context VRAM because only 8/48 logical layers retain KV for the whole sequence; the other 40 keep only "
+    }
+  ]
+}

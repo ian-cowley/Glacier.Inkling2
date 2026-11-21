@@ -1,0 +1,26 @@
+{
+  "base_model": "thinkingmachines/Inkling-2-Mini",
+  "train_file": "C:\\Users\\spuri\\source\\repos\\PolarsPlus\\inkling2\\post_train_out\\tinker_glacier_sft_train.jsonl",
+  "val_file": "C:\\Users\\spuri\\source\\repos\\PolarsPlus\\inkling2\\post_train_out\\tinker_glacier_sft_val.jsonl",
+  "train_rows": 4000,
+  "val_rows": 300,
+  "lora_r": 16,
+  "lora_alpha": 32,
+  "lora_dropout": 0.05,
+  "target_modules": [
+    "q_proj",
+    "k_proj",
+    "v_proj",
+    "o_proj",
+    "ctrl_down",
+    "ctrl_gain",
+    "ctrl_forget"
+  ],
+  "learning_rate": 0.00015,
+  "lr_scheduler": "cosine",
+  "warmup_ratio": 0.05,
+  "max_seq_length": 4096,
+  "completion_only_loss": true,
+  "epochs": 2,
+  "notes": "Freeze all 128 NVFP4 MoE experts; train only attention projections and built-in rank-64 cross-pass loop control gates (ctrl_down/gain/forget) to adapt Pass 2 & Pass 3 reasoning to Glacier C#/.NET 10 SIMD/GPU invariants and epistemic honesty."
+}
