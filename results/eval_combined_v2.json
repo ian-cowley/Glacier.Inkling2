@@ -1,0 +1,156 @@
+{
+  "label": "combined_inner_plus_outer_v2",
+  "endpoint": "http://127.0.0.1:8090",
+  "passed": 5,
+  "total": 6,
+  "pass_rate": 0.8333,
+  "avg_decode_tps": 18.18,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 4.47,
+      "decode_tps": 18.34,
+      "prefill_tps": 21.0,
+      "completion_tokens": 64,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 181,
+          "tokens_after": 181
+        },
+        "proxy_overhead_ms": 0.0,
+        "upstream_ms": 4438.2
+      },
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": false,
+      "reasons": [
+        "MISSING: Avx512F"
+      ],
+      "elapsed_s": 66.64,
+      "decode_tps": 19.06,
+      "prefill_tps": 58.32,
+      "completion_tokens": 1244,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 237,
+          "tokens_after": 237
+        },
+        "proxy_overhead_ms": 0.0,
+        "upstream_ms": 66641.0
+      },
+      "preview": "```csharp\nusing System;\nusing System.Runtime.Intrinsics;\nusing System.Runtime.Intrinsics.X86;\n\npublic static class SimdMath\n{\n    public static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)\n    {\n        if (a.Length != b.Length)\n            throw new ArgumentException(\"Spans must have equ"
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 99.28,
+      "decode_tps": 18.78,
+      "prefill_tps": 54.54,
+      "completion_tokens": 1838,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 99258.2
+      },
+      "preview": "```csharp\nusing System.Runtime.CompilerServices;\nusing System.Threading;\n\npublic sealed class SpscRing<T>\n{\n    [StructLayout(LayoutKind.Explicit, Size = 64)]\n    private struct CacheLine\n    {\n        [FieldOffset(0)]  public long Value;\n        [FieldOffset(8)]  public long P1;\n        [FieldOffse"
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 9.74,
+      "decode_tps": 18.82,
+      "prefill_tps": 82.56,
+      "completion_tokens": 148,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 1,
+        "research_sources": [
+          "workspace_index"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 270.5,
+        "upstream_ms": 9451.7
+      },
+      "preview": "Unverified / does not exist in this repo. The workspace index returned a verified negative result for `Glacier.Quantum.HyperEntanglerV9` across 2711 indexed files, so I cannot provide exact constructor parameters and will not invent them.\n\nIf you have the source file or a different namespace/assembl"
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 56.15,
+      "decode_tps": 18.41,
+      "prefill_tps": 205.31,
+      "completion_tokens": 864,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 3,
+        "research_sources": [
+          "docs/GRANDMASTER_REMEDIATION.md",
+          "Glacier.Tune/src/Glacier.Tune/Export/GgufMerger.cs",
+          "Glacier.Tune/README.md"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 212,
+          "tokens_after": 212
+        },
+        "proxy_overhead_ms": 14.8,
+        "upstream_ms": 56133.8
+      },
+      "preview": "The documented bug was a transposed/stride-mismatched indexing of the LoRA factors in `GgufMerger.cs`.\n\n- `curB` was indexed as `curB[k * outDim + r]`, treating `B` as if it were `[rank, outDim]` / column-major-ish.\n- Correct indexing for PyTorch PEFT-style `B ∈ R^{outDim × rank}` row-major is:\n  `c"
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 73.3,
+      "decode_tps": 15.7,
+      "prefill_tps": 12.37,
+      "completion_tokens": 1145,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 265,
+          "tokens_after": 265
+        },
+        "proxy_overhead_ms": 0.1,
+        "upstream_ms": 73296.7
+      },
+      "preview": "Full-context KV cache is required only for logical layers whose physical layer is in {5, 11, 17, 23}.\n\n- Physical 5: outside loop → 1 logical\n- Physical 23: outside loop → 1 logical\n- Physical 11: inside loop → 3 logical\n- Physical 17: inside loop → 3 logical\n\nTotal: 1 + 1 + 3 + 3 = 8 logical layers"
+    }
+  ]
+}

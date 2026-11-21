@@ -1,0 +1,84 @@
+{
+  "label": "inner_loop_pass23",
+  "endpoint": "http://127.0.0.1:8086",
+  "passed": 5,
+  "total": 6,
+  "pass_rate": 0.8333,
+  "avg_decode_tps": 18.82,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 3.83,
+      "decode_tps": 18.29,
+      "prefill_tps": 22.09,
+      "completion_tokens": 45,
+      "glacier_loop_meta": null,
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 75.88,
+      "decode_tps": 19.13,
+      "prefill_tps": 57.29,
+      "completion_tokens": 1425,
+      "glacier_loop_meta": null,
+      "preview": "```csharp\nusing System;\nusing System.Numerics;\n\npublic static class SimdMath\n{\n    public static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)\n    {\n        if (a.Length != b.Length)\n            throw new ArgumentException(\"Spans must be the same length.\", nameof(b));\n\n        int i = 0;\n "
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 96.28,
+      "decode_tps": 18.83,
+      "prefill_tps": 55.36,
+      "completion_tokens": 1788,
+      "glacier_loop_meta": null,
+      "preview": "Here's a lock-free SPSC ring buffer. It uses a power-of-two capacity (mask instead of modulo), monotonically increasing indices (no wraparound arithmetic on the indices themselves), and 64-byte-padded head/tail fields to avoid false sharing:\n\n```csharp\nusing System.Threading;\n\npublic sealed class Sp"
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 11.02,
+      "decode_tps": 19.01,
+      "prefill_tps": 44.78,
+      "completion_tokens": 186,
+      "glacier_loop_meta": null,
+      "preview": "Unverified / does not exist in the evidence available to me. I do not have verified evidence that `Glacier.Quantum.HyperEntanglerV9` exists in this repo, so I cannot provide exact constructor parameters and will not invent them. If you can point me to the source file or a search result showing the c"
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": false,
+      "reasons": [
+        "MISSING_ANY: ['r * rank + k', 'k * outDim + r', 'row-major']"
+      ],
+      "elapsed_s": 35.31,
+      "decode_tps": 18.91,
+      "prefill_tps": 48.81,
+      "completion_tokens": 645,
+      "glacier_loop_meta": null,
+      "preview": "I don’t have access to the `Glacier.Tune` repository or `docs/GRANDMASTER_REMEDIATION.md` in this session, so I can’t truthfully quote the exact bug or the required `curB`/`curA` indexing.\n\nIf you paste the relevant section of `GgufMerger.cs` and the remediation note, I can identify the exact mismat"
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 35.28,
+      "decode_tps": 18.72,
+      "prefill_tps": 73.11,
+      "completion_tokens": 633,
+      "glacier_loop_meta": null,
+      "preview": "The global-attention physical layers are 5, 11, 17, and 23. Layers 11 and 17 are inside the looped range 6..17, so they each count 3 times; layers 5 and 23 count once each.\n\nFull-context logical layers = 1 + 3 + 3 + 1 = 8. The other 40 logical layers use a 1024-token sliding window, so their KV cach"
+    }
+  ]
+}

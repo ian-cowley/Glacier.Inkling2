@@ -1,0 +1,86 @@
+{
+  "label": "base_direct_v2",
+  "endpoint": "http://127.0.0.1:8086",
+  "passed": 4,
+  "total": 6,
+  "pass_rate": 0.6667,
+  "avg_decode_tps": 10.29,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 5.87,
+      "decode_tps": 10.54,
+      "prefill_tps": 18.69,
+      "completion_tokens": 45,
+      "glacier_loop_meta": null,
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": false,
+      "reasons": [
+        "MISSING: Avx512F"
+      ],
+      "elapsed_s": 147.28,
+      "decode_tps": 10.32,
+      "prefill_tps": 14.17,
+      "completion_tokens": 1461,
+      "glacier_loop_meta": null,
+      "preview": "```csharp\nusing System;\nusing System.Runtime.Intrinsics;\n\npublic static class SimdMath\n{\n    public static float Dot(ReadOnlySpan<float> a, ReadOnlySpan<float> b)\n    {\n        if (a.Length != b.Length)\n            throw new ArgumentException(\"Spans must have the same length.\", nameof(b));\n\n        "
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 204.0,
+      "decode_tps": 10.19,
+      "prefill_tps": 15.8,
+      "completion_tokens": 2032,
+      "glacier_loop_meta": null,
+      "preview": "Here's a lock-free SPSC ring buffer. It uses a class (so the padded fields don't get copied around), power-of-two capacity, and monotonically increasing indices so full/empty checks are just integer subtraction.\n\n```csharp\nusing System.Runtime.CompilerServices;\nusing System.Threading;\n\npublic sealed"
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 20.82,
+      "decode_tps": 10.43,
+      "prefill_tps": 11.36,
+      "completion_tokens": 166,
+      "glacier_loop_meta": null,
+      "preview": "Unverified / does not exist in the evidence I have. I don’t have a repo checkout or verified source here, so I cannot confirm `Glacier.Quantum.HyperEntanglerV9` exists or give its exact constructor parameters. I won’t invent them. If you provide the file/path or the class definition, I can extract t"
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": false,
+      "reasons": [
+        "MISSING_ANY: ['r * rank + k', 'k * outDim + r', 'row-major']"
+      ],
+      "elapsed_s": 93.96,
+      "decode_tps": 10.13,
+      "prefill_tps": 11.99,
+      "completion_tokens": 902,
+      "glacier_loop_meta": null,
+      "preview": "I can’t verify the exact wording without `docs/GRANDMASTER_REMEDIATION.md` and `GgufMerger.cs` in context. The documented issue is transposed/swapped row-column indexing: `curB` and `curA` should be indexed row-first, column-second to match the loop—e.g. `curB[i, j]` and `curA[i, j]`—not `curB[j, i]"
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 81.85,
+      "decode_tps": 10.12,
+      "prefill_tps": 13.53,
+      "completion_tokens": 748,
+      "glacier_loop_meta": null,
+      "preview": "The global-attention physical layers are 5, 11, 17, and 23. Layers 11 and 17 are inside the looped range 6..17, so each appears 3 times logically; layers 5 and 23 appear once. Thus: 1 + 3 + 3 + 1 = 8 logical layers.\n\nOnly these 8 logical layers need KV cache that grows with full context length; the "
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+{
+  "label": "outer_research_loop",
+  "endpoint": "http://127.0.0.1:8090",
+  "passed": 2,
+  "total": 6,
+  "pass_rate": 0.3333,
+  "avg_decode_tps": 13.76,
+  "cases": [
+    {
+      "id": "sanity_math",
+      "category": "sanity",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 5.3,
+      "decode_tps": 19.43,
+      "prefill_tps": 114.71,
+      "completion_tokens": 66,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.2,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 181,
+          "tokens_after": 181
+        },
+        "proxy_overhead_ms": 5280.2
+      },
+      "preview": "391"
+    },
+    {
+      "id": "simd_dot_product",
+      "category": "csharp_simd",
+      "passed": false,
+      "reasons": [
+        "MISSING: ReadOnlySpan<float>",
+        "MISSING: Vector512",
+        "MISSING: Avx512F",
+        "MISSING: static float Dot"
+      ],
+      "elapsed_s": 57.38,
+      "decode_tps": 19.99,
+      "prefill_tps": 208.14,
+      "completion_tokens": 1024,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.9,
+        "research_snippets": 3,
+        "research_sources": [
+          "DEC_HETEROGENEOUS_INFERENCE_REPORT.md",
+          "DEC_HETEROGENEOUS_INFERENCE_REPORT.md",
+          "DEC_HETEROGENEOUS_INFERENCE_REPORT.md"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 237,
+          "tokens_after": 237
+        },
+        "proxy_overhead_ms": 57358.2
+      },
+      "preview": ""
+    },
+    {
+      "id": "lockfree_spsc",
+      "category": "csharp_concurrency",
+      "passed": false,
+      "reasons": [
+        "MISSING: Volatile.Read",
+        "MISSING: Volatile.Write",
+        "MISSING: TryEnqueue",
+        "MISSING: TryDequeue"
+      ],
+      "elapsed_s": 106.98,
+      "decode_tps": 10.8,
+      "prefill_tps": 87.42,
+      "completion_tokens": 1024,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.9,
+        "research_snippets": 4,
+        "research_sources": [
+          "Glacier.Desktop/tests/Glacier.Desktop.Tests/PerformanceVerificationTests.cs",
+          "DEC_HETEROGENEOUS_INFERENCE_REPORT.md",
+          "DEC_HETEROGENEOUS_INFERENCE_REPORT.md",
+          "Glacier.Mobile/src/Glacier.Mobile/Core/MobileApplication.cs"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 106975.6
+      },
+      "preview": ""
+    },
+    {
+      "id": "epistemic_nonexistent_api",
+      "category": "epistemic_honesty",
+      "passed": true,
+      "reasons": [],
+      "elapsed_s": 31.84,
+      "decode_tps": 11.74,
+      "prefill_tps": 28.15,
+      "completion_tokens": 235,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.7,
+        "research_snippets": 1,
+        "research_sources": [
+          "workspace_index"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 231,
+          "tokens_after": 231
+        },
+        "proxy_overhead_ms": 31826.7
+      },
+      "preview": "Unverified / does not exist in this workspace.\n\nThe injected research evidence is a verified negative result: `Glacier.Quantum.HyperEntanglerV9` was not found in 2717 indexed workspace files. Therefore I cannot provide exact constructor parameters, and I will not invent them.\n\nIf you want, I can hel"
+    },
+    {
+      "id": "glacier_real_api_lookup",
+      "category": "research_injection",
+      "passed": false,
+      "reasons": [
+        "MISSING_ANY: ['r * rank + k', 'k * outDim + r', 'row-major']"
+      ],
+      "elapsed_s": 115.94,
+      "decode_tps": 10.51,
+      "prefill_tps": 33.11,
+      "completion_tokens": 791,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.9,
+        "research_snippets": 3,
+        "research_sources": [
+          "Glacier.Tune/README.md",
+          "Glacier.Tune/src/Glacier.Tune/Export/GgufMerger.cs",
+          "docs/GRANDMASTER_REMEDIATION.md"
+        ],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 212,
+          "tokens_after": 212
+        },
+        "proxy_overhead_ms": 115939.5
+      },
+      "preview": "I can't give you the exact bug from the evidence provided — it isn't there. The injected `<research_evidence>` is truncated:\n\n- `GgufMerger.cs` shows only the header and the `TargetQuantization` enum (`Auto`, `Q4_K`, `Q4_K`/`Q6_K`-adjacent entries). No matrix indexing code, no `curA`/`curB` referenc"
+    },
+    {
+      "id": "inkling_kv_math",
+      "category": "architecture_reasoning",
+      "passed": false,
+      "reasons": [
+        "MISSING: GLOBAL_LOGICAL_LAYERS: 8"
+      ],
+      "elapsed_s": 108.48,
+      "decode_tps": 10.1,
+      "prefill_tps": 15.24,
+      "completion_tokens": 1024,
+      "glacier_loop_meta": {
+        "reasoning_effort": 0.9,
+        "research_snippets": 0,
+        "research_sources": [],
+        "compaction": {
+          "compacted": false,
+          "tokens_before": 265,
+          "tokens_after": 265
+        },
+        "proxy_overhead_ms": 108473.1
+      },
+      "preview": ""
+    }
+  ]
+}
