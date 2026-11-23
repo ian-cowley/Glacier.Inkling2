@@ -1,0 +1,87 @@
+{
+  "runner": "100% Pure C# Glacier.Agent \u002B Glacier.Inference (SequentialAgent \u002B GlacierInferenceLlmService \u002B FunctionTool \u002B BeforeToolCall LoopGuard)",
+  "task": "grep",
+  "endpoint": "in-process",
+  "engine": "NVIDIA GeForce RTX 4060 Laptop GPU [Engine: Pure C# D3D12 Full-GPU Attn\u002BKV\u002BLM \u002B MoE 8/24 phys (8 VRAM \u002B 0 L0, 24/48 passes), 5.83 GB VRAM | Arch: Inkling2]",
+  "model": "Inkling-2-Mini-UD-IQ4_XS.gguf",
+  "ctx": 8192,
+  "elapsed_s": 6108.17,
+  "pipeline_error": null,
+  "final_output_preview": "Stage \u0027Stage3_TestsAndVerify\u0027 reached MaxTurns=10. Handing off current progress to next stage.",
+  "inference_stats": {
+    "calls": 30,
+    "total_prompt_tokens": 125118,
+    "total_prefix_hits": 106331,
+    "prefix_cache_hit_pct": 84.98,
+    "total_prefill_tokens": 18787,
+    "avg_pp_tok_s": 10.83,
+    "total_gen_tokens": 21383,
+    "avg_tg_tok_s": 4.9
+  },
+  "stages": [
+    {
+      "name": "Stage1_CoreModelsAndIo",
+      "turns_used": 10,
+      "loop_guard_hits": 0,
+      "malformed_tool_retries": 1,
+      "turn_logs": [
+        "  [Stage1_CoreModelsAndIo Turn 01] 108.5s | p= 1195 c=  40 | tools=[list_files] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 02]  42.7s | p= 1239 c= 225 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 03]  78.7s | p= 1606 c= 267 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 04] 406.3s | p= 1920 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 05] 250.5s | p= 1955 c=1354 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 06] 296.2s | p= 3544 c= 700 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 07] 224.6s | p= 4267 c= 759 | tools=[write_file] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 08]  84.0s | p= 5061 c=  62 | tools=[run_command] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 09] 129.5s | p= 6181 c= 134 | tools=[run_command] | textLen=0",
+        "  [Stage1_CoreModelsAndIo Turn 10]  35.1s | p= 6319 c= 108 | tools=[run_command] | textLen=0"
+      ]
+    },
+    {
+      "name": "Stage2_SearchEngineAndHost",
+      "turns_used": 10,
+      "loop_guard_hits": 1,
+      "malformed_tool_retries": 7,
+      "turn_logs": [
+        "  [Stage2_SearchEngineAndHost Turn 01] 103.3s | p= 1120 c=  39 | tools=[list_files] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 02]  27.4s | p= 1247 c=  93 | tools=[read_file, read_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 03]  87.9s | p= 1980 c= 136 | tools=[read_file, read_file, read_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 04] 762.3s | p= 5721 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 05] 430.4s | p= 5756 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 06] 435.7s | p= 5791 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 07] 432.0s | p= 5826 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 08] 442.5s | p= 5934 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 09] 462.7s | p= 6075 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_SearchEngineAndHost Turn 10] 435.9s | p= 6111 c=2048 | tools=[write_file] | textLen=0"
+      ]
+    },
+    {
+      "name": "Stage3_TestsAndVerify",
+      "turns_used": 10,
+      "loop_guard_hits": 0,
+      "malformed_tool_retries": 0,
+      "turn_logs": [
+        "  [Stage3_TestsAndVerify Turn 01]  98.8s | p= 1074 c=  40 | tools=[list_files] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 02]  29.3s | p= 1201 c= 105 | tools=[read_file, read_file] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 03]  94.1s | p= 1934 c= 175 | tools=[read_file, read_file, read_file] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 04] 388.9s | p= 5675 c= 132 | tools=[run_command] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 05]  24.8s | p= 5801 c=  55 | tools=[run_command] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 06]  16.5s | p= 5891 c=  31 | tools=[list_files] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 07]  42.3s | p= 6018 c= 135 | tools=[run_command] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 08]  29.7s | p= 6117 c=  87 | tools=[run_command] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 09]  18.9s | p= 6202 c=  42 | tools=[run_command] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 10]  76.3s | p= 6357 c= 280 | tools=[run_command] | textLen=0"
+      ]
+    }
+  ],
+  "audit": {
+    "cs_file_count": 4,
+    "csproj_count": 1,
+    "total_loc": 231,
+    "all_builds_ok": false,
+    "total_warnings": 0,
+    "all_tests_ok": false,
+    "tests_passed": 0,
+    "tests_failed": 0
+  }
+}
