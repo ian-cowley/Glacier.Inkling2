@@ -1,0 +1,75 @@
+{
+  "runner": "100% Pure C# Glacier.Agent \u002B Glacier.Inference (SequentialAgent \u002B GlacierInferenceLlmService \u002B FunctionTool \u002B BeforeToolCall LoopGuard)",
+  "task": "oracle",
+  "endpoint": "in-process",
+  "engine": "NVIDIA GeForce RTX 4060 Laptop GPU [Engine: Pure C# D3D12 Full-GPU Attn\u002BKV\u002BLM \u002B MoE 8/24 phys (8 VRAM \u002B 0 L0, 24/48 passes), 5.83 GB VRAM | Arch: Inkling2]",
+  "model": "Inkling-2-Mini-UD-IQ4_XS.gguf",
+  "ctx": 8192,
+  "elapsed_s": 9323.27,
+  "pipeline_error": null,
+  "final_output_preview": "No response generated.",
+  "inference_stats": {
+    "calls": 18,
+    "total_prompt_tokens": 62992,
+    "total_prefix_hits": 3268,
+    "prefix_cache_hit_pct": 5.19,
+    "total_prefill_tokens": 59724,
+    "avg_pp_tok_s": 10.97,
+    "total_gen_tokens": 19092,
+    "avg_tg_tok_s": 4.92
+  },
+  "stages": [
+    {
+      "name": "Stage1_ContractsAndSimd",
+      "turns_used": 5,
+      "loop_guard_hits": 0,
+      "malformed_tool_retries": 0,
+      "turn_logs": [
+        "  [Stage1_ContractsAndSimd Turn 01] 129.5s | p= 1315 c=  40 | tools=[list_files] | textLen=0",
+        "  [Stage1_ContractsAndSimd Turn 02] 147.1s | p= 1359 c= 173 | tools=[write_file] | textLen=0",
+        "  [Stage1_ContractsAndSimd Turn 03] 296.2s | p= 1641 c= 876 | tools=[write_file] | textLen=0",
+        "  [Stage1_ContractsAndSimd Turn 04] 572.8s | p= 2633 c=1716 | tools=[write_file] | textLen=0",
+        "  [Stage1_ContractsAndSimd Turn 05] 406.6s | p= 3976 c= 276 | tools=[] | textLen=825"
+      ]
+    },
+    {
+      "name": "Stage2_ServiceAndHost",
+      "turns_used": 10,
+      "loop_guard_hits": 1,
+      "malformed_tool_retries": 6,
+      "turn_logs": [
+        "  [Stage2_ServiceAndHost Turn 01] 146.8s | p= 1585 c=  48 | tools=[list_files] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 02] 164.0s | p= 1691 c=  94 | tools=[read_file, read_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 03] 272.2s | p= 4521 c= 169 | tools=[read_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 04] 833.7s | p= 4803 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 05] 871.5s | p= 4838 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 06] 902.8s | p= 4873 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 07] 856.2s | p= 4908 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 08] 872.2s | p= 5016 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 09] 916.8s | p= 5157 c=2048 | tools=[write_file] | textLen=0",
+        "  [Stage2_ServiceAndHost Turn 10] 894.8s | p= 5193 c=2007 | tools=[write_file] | textLen=0"
+      ]
+    },
+    {
+      "name": "Stage3_TestsAndVerify",
+      "turns_used": 3,
+      "loop_guard_hits": 0,
+      "malformed_tool_retries": 0,
+      "turn_logs": [
+        "  [Stage3_TestsAndVerify Turn 01] 126.7s | p= 1173 c=  40 | tools=[list_files] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 02] 164.7s | p= 1291 c= 192 | tools=[read_file, read_file, read_file, read_file] | textLen=0",
+        "  [Stage3_TestsAndVerify Turn 03] 748.7s | p= 7019 c=1173 | tools=[] | textLen=0"
+      ]
+    }
+  ],
+  "audit": {
+    "cs_file_count": 3,
+    "csproj_count": 1,
+    "total_loc": 280,
+    "all_builds_ok": false,
+    "total_warnings": 4,
+    "all_tests_ok": false,
+    "tests_passed": 0,
+    "tests_failed": 0
+  }
+}

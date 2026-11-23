@@ -4,6 +4,32 @@
 
 ---
 
+## Pure-C# .NET 10 Glacier Ecosystem & Technical Whitepaper
+
+> **100% Native C# / .NET 10 — Zero `llama-server`, Zero Python Inference or Training Runtime:** While the scripts below preserve our earlier Python/`llama.cpp` experiments, the production **Glacier** stack executes Inkling-2-Mini **end-to-end in pure C# on .NET 10** — custom D3D12 HLSL compute kernels (NVIDIA RTX 4060 / RTX 3060 & AMD Radeon 890M), Zen 5 `AVX-512BW` (`VNNI`) hybrid MoE fallback, official Inkling-2 control-token templating, SWA/ShortConv GPU prefix checkpointing, in-process multi-stage agentic coding, and local KL-regularized LoRA post-training.
+
+- **Full Engineering Whitepaper:** [**`docs/WHITEPAPER_PURE_CSHARP_INKLING2.md`**](docs/WHITEPAPER_PURE_CSHARP_INKLING2.md)
+- **Explore the Pure-C# Glacier Stack:**
+  - [**`Glacier.Inference`**](https://github.com/ian-cowley/Glacier.Inference) — Native C# GGUF/NVFP4 engine, D3D12 HLSL shaders, `AVX-512BW` kernels, SWA/ShortConv prefix checkpointing & `Inkling2HeadLoraAdapter`
+  - [**`Glacier.Tune`**](https://github.com/ian-cowley/Glacier.Tune) — Pure-C# `.NET 10` LoRA trainer (`Inkling2Dataset`, FP16 GPU hidden-state cache, exact KL-regularized `Inkling2HeadLoraTrainer`)
+  - [**`Glacier.Agent`**](https://github.com/ian-cowley/Glacier.Agent) — In-process `SequentialAgent`, `FunctionTool`, and `BeforeToolCall` LoopGuard (`132/132` unit tests passing)
+  - [**`Glacier.Cli`**](https://github.com/ian-cowley/Glacier.Cli) — Single-binary CLI host (`glacier run ...`) across CPU, NVIDIA D3D12, and AMD 890M
+  - [**`Glacier.Grep`**](https://github.com/ian-cowley/Glacier.Grep) — Zero-alloc `.NET 10` SIMD + `MemoryMappedFile` + MCP search engine *(held-out benchmark blueprint)*
+  - Supporting crates: [`Glacier.Quant`](https://github.com/ian-cowley/Glacier.Quant) | [`Glacier.Gpu`](https://github.com/ian-cowley/Glacier.Gpu) | [`Glacier.Tensor`](https://github.com/ian-cowley/Glacier.Tensor) | [`Glacier.Formats`](https://github.com/ian-cowley/Glacier.Formats) | [`Glacier.Serve`](https://github.com/ian-cowley/Glacier.Serve)
+- **Held-Out Pure-C# Benchmark Artifacts:** [`results/pure_glacier_oracle.json`](results/pure_glacier_oracle.json) | [`results/pure_glacier_grep.json`](results/pure_glacier_grep.json)
+
+### Verified Pure-C# Inference, Agent & Local Training Results
+
+| Benchmark / Capability | Local Hardware & Pure-C# Configuration | Measured Result | Artifact / Repo |
+| :--- | :--- | :--- | :--- |
+| **Single-Prompt Speedup** (`-n 40 --temp 0.0`) | Pure C# Scalar → AVX-512 → RTX 4060 8 GB D3D12 (`8/24` phys = `24/48` passes + `AVX-512BW` CPU) | `37,470 ms` (`1.7 tok/s`) → **`5,158.4 ms` (`10.3 tok/s`)**; **`4,387.1 ms` (`11.9 tok/s`)** post-stop-token fix (`4.73 s` 2-tok clean stop) | [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference) |
+| **AMD Unified Memory (UMA)** | Pure C# D3D12 on Radeon 890M (`20/24` phys = `12.05 GB` VRAM, `allowUploadOverflow = isUma`) | `5,646.1 ms` prefill / **`8.4 tok/s`** decode (`+16.7%` vs prior `7.2 tok/s`) | [`Glacier.Inference`](https://github.com/ian-cowley/Glacier.Inference) |
+| **Held-Out `GlacierAgentBench --task oracle`** | Pure C# `in-process` RTX 4060 (`--ctx 8192`, pre-checkpointing) | `18` calls, `5.19%` prefix hit, `9,323.27 s`, `3` `.cs` (`280` LOC), `all_builds_ok: false` | [`results/pure_glacier_oracle.json`](results/pure_glacier_oracle.json) |
+| **Held-Out `GlacierAgentBench --task grep`** | Pure C# `in-process` RTX 4060 + **D3D12 SWA/ShortConv Prefix Checkpointing** | `30` calls, **`84.98%` prefix hit (`106,331 / 125,118`)**, **`6,108.17 s` (`-34.5%`)**, `4` `.cs` (`231` LOC), `all_builds_ok: false` | [`results/pure_glacier_grep.json`](results/pure_glacier_grep.json) |
+| **Pure-C# KL-Regularized LoRA Training** | **BEAST** RTX 3060 12 GB (`16/24` phys = `40/48` passes, `9.91 GB` VRAM), `200` train / `15` val `.NET 10` rows (`Rank=64, Alpha=32, KlBeta=0.5`) | Held-out `val_loss` **`0.8094` (`ppl 2.25`) → `0.4741` (`ppl 1.61`, `-41.4%`)** in 2 epochs (`48.9 min`, `train_loss=0.5148`, zero overfitting; eliminated `KL=0` probe regressions) | [`Glacier.Tune`](https://github.com/ian-cowley/Glacier.Tune) |
+
+---
+
 ## 1. Key Architectural & Systems Discoveries
 
 Inspection of `thinkingmachines/Inkling-2-Mini` (`config.json`) and `llama.cpp`'s `src/models/inkling2-loop.cpp` revealed four high-leverage optimization opportunities missed by default setups:
