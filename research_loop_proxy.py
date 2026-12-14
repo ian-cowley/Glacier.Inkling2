@@ -44,7 +44,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
 
-WORKSPACE_ROOT = Path(__file__).resolve().parent.parent
+WORKSPACE_ROOT = Path(os.environ.get("GLACIER_WORKSPACE_ROOT", str(Path(__file__).resolve().parent)))
 
 STATIC_GLACIER_SYSTEM = (
     "You are Glacier-Architect-Coder powered by Inkling 2 Mini (Looped MoE). "
@@ -430,8 +430,8 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Inkling 2 Mini Research-Injection & Context-Compaction Proxy")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8090)
-    ap.add_argument("--upstream", default="http://192.168.1.200:8085")
-    ap.add_argument("--oracle", default="http://127.0.0.1:5000")
+    ap.add_argument("--upstream", default=os.environ.get("INKLING_UPSTREAM", "http://127.0.0.1:8085"))
+    ap.add_argument("--oracle", default=os.environ.get("GLACIER_ORACLE_URL", "http://127.0.0.1:5000"))
     ap.add_argument("--max-context-tokens", type=int, default=48000)
     ap.add_argument("--no-research", action="store_true")
     args = ap.parse_args()
