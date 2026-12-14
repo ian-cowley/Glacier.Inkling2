@@ -1,5 +1,10 @@
 # Inkling 2 Mini — Platform-Optimized Local Stack, Inner-Loop Steering & Research-Injection Loop
 
+[![CI](https://github.com/ian-cowley/Glacier.Inkling2/actions/workflows/ci.yml/badge.svg)](https://github.com/ian-cowley/Glacier.Inkling2/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0891b2.svg)](LICENSE)
+[![Website](https://img.shields.io/badge/Website-glaciersoftware.dev-06b6d4.svg)](https://glaciersoftware.dev/)
+[![Glacier Ecosystem](https://img.shields.io/badge/Glacier-Ecosystem-0891b2.svg)](https://github.com/ian-cowley/Glacier.Ecosystem)
+
 **Deep systems optimization, context architecture analysis, pass-targeted inner-loop steering, outer research-injection proxy, and targeted post-training pipeline for Thinking Machines Lab's `Inkling-2-Mini` (26.4B total / ~3.4B–5.4B active Looped MoE, 1M context, multimodal).**
 
 ---
@@ -102,14 +107,14 @@ Rather than blindly adapting all 128 NVFP4 MoE experts (which risks router colla
 
 ```bash
 # 1. Start Fedora 64GB primary server (256K context + Vision + Pass-2/3 steering on :8085)
-bash inkling2/launch_fedora_inkling2.sh
+bash ./launch_fedora_inkling2.sh
 
 # 2. Or start Windows 11 laptop server (Looped-Core-First RTX 4060 8GB + AVX-512 on :8086)
-powershell -File inkling2/launch_windows_inkling2.ps1
+powershell -File ./launch_windows_inkling2.ps1
 
 # 3. Start Outer Research-Injection + Context-Compaction Loop Proxy (:8090)
-python inkling2/research_loop_proxy.py --upstream http://192.168.1.200:8085 --port 8090
+python research_loop_proxy.py --upstream http://127.0.0.1:8085 --port 8090
 
 # 4. Run automated Glacier evaluation suite
-python inkling2/eval_runner.py --endpoint http://127.0.0.1:8090 --label my_run
+python eval_runner.py --endpoint http://127.0.0.1:8090 --label my_run
 ```
