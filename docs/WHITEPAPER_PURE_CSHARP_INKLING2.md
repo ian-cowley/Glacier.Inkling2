@@ -69,7 +69,7 @@ Prior ChatML mismatches caused infinite loops and syntax leakage. Direct verific
 - **`60` non-reserved special tokens (`199998..200057`)**
 
 In `Glacier.Inference/src/Glacier.Inference/Tokenizer/BpeTokenizer.cs`, we explicitly registered control tokens `200000..200057` (`<|message_user|>`, `<|message_model|>`, `<|message_system|>`, `<|message_tool|>`, `<|content_text|>`, `<|content_thinking|>`, `<|content_image|>`, `<|content_xml|>`, `<|content_invoke_tool_json|>`, `<|content_invoke_tool_text|>`, `<|content_tool_error|>`, `<|end_message|>`, `<|content_model_end_sampling|>`, `<|unused_200054|>`) and updated `FormatConversation`:
-- **Critical Stop-Token Rule:** **`<|end_message|>` must NEVER be registered as a stop token.** Inkling-2 emits `<|end_message|>` to close an internal `<|content_thinking|>` or tool-invocation segment *before* continuing to `<|content_text|>` or `<|content_invoke_tool_json|>`. Only **`<|content_model_end_sampling|>` (`200006`)** terminates the turn.
+- **Critical Stop-Token Rule:** **`<|end_message|>` must NEVER be registered as a stop token.** Inkling-2 emits `<|end_message|>` to close an internal `<|content_thinking|>` or tool-invocation segment *before* continuing to `<|content_text|>` or `<|content_invoke_tool_json|>`. Only **`<|content_model_end_sampling|>` (`200006`)** ends the turn.
 - Verified with `glacier.exe run "D:\AI\inkling2\models\Inkling-2-Mini-UD-IQ4_XS.gguf" "What is 2 + 2? Reply with just the number." --device nvidia -n 40 --temp 0.0`: emitted `4<|end_message|>` and stopped cleanly at `2` tokens (`4,387.1 ms` prefill, `11.9 tok/s`, zero ChatML leakage).
 
 ---

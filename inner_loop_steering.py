@@ -41,6 +41,8 @@ from __future__ import annotations
 import argparse
 import json
 import struct
+import sys
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
@@ -69,7 +71,14 @@ PASS_RANGES = {
 }
 
 
+def _validate_http_url(endpoint: str) -> None:
+    parsed = urllib.parse.urlparse(endpoint)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Unsupported endpoint URL scheme (expected http/https): {endpoint!r}")
+
+
 def fetch_embedding(endpoint: str, text: str) -> np.ndarray:
+    _validate_http_url(endpoint)
     payload = json.dumps({"content": text}).encode("utf-8")
     req = urllib.request.Request(
         f"{endpoint.rstrip('/')}/embedding",
@@ -82,12 +91,16 @@ def fetch_embedding(endpoint: str, text: str) -> np.ndarray:
     # llama-server /embedding returns either [{"index":0,"embedding":[[...]]}] or {"embedding":[...]}
     if isinstance(data, list) and data:
         emb = data[0].get("embedding")
-        if isinstance(emb, list) and emb and isinstance(emb[0], list):
+        if not isinstance(emb, list) or not emb:
+            raise ValueError(f"Empty embedding response: {str(data)[:200]}")
+        if isinstance(emb[0], list):
             vec = np.mean(np.array(emb, dtype=np.float32), axis=0)
         else:
             vec = np.array(emb, dtype=np.float32)
     elif isinstance(data, dict) and "embedding" in data:
         emb = data["embedding"]
+        if not isinstance(emb, list) or not emb:
+            raise ValueError(f"Empty embedding response: {str(data)[:200]}")
         vec = np.mean(np.array(emb, dtype=np.float32), axis=0) if isinstance(emb[0], list) else np.array(emb, dtype=np.float32)
     else:
         raise ValueError(f"Unexpected embedding response: {str(data)[:200]}")
@@ -102,11 +115,26 @@ def _write_gguf_str(buf: bytearray, s: str) -> None:
 
 def write_control_vector_gguf(out_path: Path, arch: str, layer_vectors: dict[int, np.ndarray]) -> None:
     """Write a valid GGUF v3 control-vector file compatible with llama.cpp --control-vector."""
+    if not layer_vectors:
+        raise ValueError("layer_vectors must be non-empty.")
+    expected_dim: int | None = None
+    validated: list[tuple[int, np.ndarray]] = []
+    for il in sorted(layer_vectors.keys()):
+        vec = np.ascontiguousarray(layer_vectors[il], dtype=np.float32).reshape(-1)
+        if vec.size == 0:
+            raise ValueError(f"Control vector for layer {il} is empty.")
+        if not np.all(np.isfinite(vec)):
+            raise ValueError(f"Control vector for layer {il} contains NaN or Inf values.")
+        if expected_dim is None:
+            expected_dim = int(vec.shape[0])
+        elif int(vec.shape[0]) != expected_dim:
+            raise ValueError(f"Mismatched vector dimension at layer {il}: expected {expected_dim}, got {vec.shape[0]}.")
+        validated.append((il, vec))
+
     kv_entries = [("general.architecture", arch)]
-    sorted_layers = sorted(layer_vectors.keys())
 
     header = bytearray()
-    header.extend(struct.pack("<IIQQ", GGUF_MAGIC, GGUF_VERSION, len(sorted_layers), len(kv_entries)))
+    header.extend(struct.pack("<IIQQ", GGUF_MAGIC, GGUF_VERSION, len(validated), len(kv_entries)))
 
     for k, v in kv_entries:
         _write_gguf_str(header, k)
@@ -116,8 +144,7 @@ def write_control_vector_gguf(out_path: Path, arch: str, layer_vectors: dict[int
     # Tensor infos
     offset = 0
     tensor_blobs: list[bytes] = []
-    for il in sorted_layers:
-        vec = np.ascontiguousarray(layer_vectors[il], dtype=np.float32).reshape(-1)
+    for il, vec in validated:
         name = f"direction.{il}"
         _write_gguf_str(header, name)
         header.extend(struct.pack("<I", 1))  # n_dims = 1
@@ -145,14 +172,18 @@ def write_control_vector_gguf(out_path: Path, arch: str, layer_vectors: dict[int
 
 
 def compute_contrastive_direction(pos_vecs: list[np.ndarray], neg_vecs: list[np.ndarray]) -> tuple[np.ndarray, float]:
+    if not pos_vecs or not neg_vecs:
+        raise ValueError("pos_vecs and neg_vecs must be non-empty.")
+    if len(pos_vecs) != len(neg_vecs):
+        raise ValueError(f"pos_vecs ({len(pos_vecs)}) and neg_vecs ({len(neg_vecs)}) must have equal length.")
     pos_mat = np.stack(pos_vecs, axis=0)
     neg_mat = np.stack(neg_vecs, axis=0)
     diffs = pos_mat - neg_mat
-    # First principal component via SVD + sign-align with mean difference
+    # First principal component via mean-centered SVD + sign-align with mean difference
     mean_diff = np.mean(diffs, axis=0)
     centered = diffs - mean_diff
-    if diffs.shape[0] >= 2:
-        _, _, vt = np.linalg.svd(diffs, full_matrices=False)
+    if centered.shape[0] >= 2 and float(np.linalg.norm(centered)) > 1e-12:
+        _, _, vt = np.linalg.svd(centered, full_matrices=False)
         direction = vt[0]
         if float(np.dot(direction, mean_diff)) < 0:
             direction = -direction
@@ -175,6 +206,10 @@ def main() -> None:
 
     pos_lines = [l.strip() for l in Path(args.pos).read_text(encoding="utf-8").splitlines() if l.strip()]
     neg_lines = [l.strip() for l in Path(args.neg).read_text(encoding="utf-8").splitlines() if l.strip()]
+    if len(pos_lines) != len(neg_lines):
+        print(f"[InnerLoop] Warning: unequal prompt counts (pos={len(pos_lines)}, neg={len(neg_lines)}); truncating to min.", file=sys.stderr, flush=True)
+    if not np.isfinite(args.scale) or args.scale <= 0:
+        raise ValueError(f"--scale must be a positive finite float (got {args.scale}).")
     n = min(len(pos_lines), len(neg_lines))
 
     print(f"[InnerLoop] Extracting {n} contrastive representation pairs from {args.endpoint}...", flush=True)

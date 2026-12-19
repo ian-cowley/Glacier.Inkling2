@@ -1,7 +1,7 @@
 {
   "base_model": "thinkingmachines/Inkling-2-Mini",
-  "train_file": "C:\\Users\\spuri\\source\\repos\\PolarsPlus\\inkling2\\post_train_out\\tinker_glacier_sft_train.jsonl",
-  "val_file": "C:\\Users\\spuri\\source\\repos\\PolarsPlus\\inkling2\\post_train_out\\tinker_glacier_sft_val.jsonl",
+  "train_file": "tinker_glacier_sft_train.jsonl",
+  "val_file": "tinker_glacier_sft_val.jsonl",
   "train_rows": 4000,
   "val_rows": 300,
   "lora_r": 16,

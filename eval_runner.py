@@ -19,14 +19,23 @@ import argparse
 import json
 import re
 import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any
 
 SUITE_PATH = Path(__file__).resolve().parent / "data" / "eval_glacier_suite.json"
+EFFORT_MAP = {"0.0": 0.0, "0.1": 0.1, "0.2": 0.2, "0.7": 0.7, "0.9": 0.9, "0.99": 0.99, "none": 0.0, "minimal": 0.1, "low": 0.2, "medium": 0.7, "high": 0.9, "xhigh": 0.99, "max": 0.99}
+
+
+def _validate_http_url(endpoint: str) -> None:
+    parsed = urllib.parse.urlparse(endpoint)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError(f"Unsupported endpoint URL scheme (expected http/https): {endpoint!r}")
 
 
 def call_chat(endpoint: str, prompt: str, system: str | None = None, max_tokens: int = 3072, extra: dict[str, Any] | None = None) -> dict[str, Any]:
+    _validate_http_url(endpoint)
     msgs = []
     if system:
         msgs.append({"role": "system", "content": system})
@@ -59,8 +68,13 @@ def call_chat(endpoint: str, prompt: str, system: str | None = None, max_tokens:
     reasoning = msg.get("reasoning_content") or ""
     usage = data.get("usage") or {}
     timings = data.get("timings") or {}
-    comp_toks = usage.get("completion_tokens") or timings.get("predicted_n") or max(1, len(content) // 4)
-    tps = timings.get("predicted_per_second") or (comp_toks / dt if dt > 0 else 0.0)
+    if "completion_tokens" in usage and usage["completion_tokens"] is not None:
+        comp_toks = int(usage["completion_tokens"])
+    elif "predicted_n" in timings and timings["predicted_n"] is not None:
+        comp_toks = int(timings["predicted_n"])
+    else:
+        comp_toks = max(0, len(content) // 4)
+    tps = timings.get("predicted_per_second") if timings.get("predicted_per_second") is not None else (comp_toks / dt if dt > 0 else 0.0)
     pp_tps = timings.get("prompt_per_second") or 0.0
 
     return {
@@ -95,21 +109,36 @@ def score_case(case: dict[str, Any], text: str) -> tuple[bool, list[str]]:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--endpoint", required=True, help="Base URL, e.g. http://192.168.1.200:8085")
+    ap.add_argument("--endpoint", required=True, help="Base URL, e.g. http://127.0.0.1:8085")
     ap.add_argument("--label", required=True, help="Run label for results JSON")
     ap.add_argument("--out", default="", help="Optional path to save results JSON")
-    ap.add_argument("--effort", default="0.7", help="reasoning_effort passed via chat_template_kwargs")
+    ap.add_argument("--effort", default="0.7", choices=sorted(EFFORT_MAP.keys()), help="reasoning_effort passed via chat_template_kwargs")
     args = ap.parse_args()
+    _validate_http_url(args.endpoint)
 
     suite = json.loads(SUITE_PATH.read_text(encoding="utf-8"))
     results = []
     passed = 0
+    effort_val = EFFORT_MAP[args.effort]
 
     print(f"=== Running Glacier Eval Suite [{args.label}] against {args.endpoint} ===", flush=True)
     for case in suite:
-        extra = {"chat_template_kwargs": {"reasoning_effort": float(args.effort)}}
-        res = call_chat(args.endpoint, case["prompt"], extra=extra)
-        ok, reasons = score_case(case, res["content"])
+        extra = {"chat_template_kwargs": {"reasoning_effort": effort_val}}
+        try:
+            res = call_chat(args.endpoint, case["prompt"], extra=extra)
+            ok, reasons = score_case(case, res["content"])
+        except Exception as exc:
+            res = {
+                "content": "",
+                "reasoning": "",
+                "elapsed_s": 0.0,
+                "completion_tokens": 0,
+                "decode_tps": 0.0,
+                "prefill_tps": 0.0,
+                "glacier_loop_meta": None,
+            }
+            ok = False
+            reasons = [f"ERROR: {type(exc).__name__}: {exc}"]
         if ok:
             passed += 1
         status = "PASS" if ok else "FAIL"

@@ -4,4 +4,16 @@
 *.jsonl
 *.bin
 *.safetensors
-.env*
+
+# Secrets & environment configuration
+appsettings*.json
+!appsettings.template.json
+*.env*
+!.env.example
+*.key
+*.pem
+*.vault
+.vault_pass
+secrets*.json
+artifacts/
+*.tmp
