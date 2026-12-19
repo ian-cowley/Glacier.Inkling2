@@ -135,11 +135,17 @@ def export_tinker_format(train_path: Path, val_path: Path, out_dir: Path, max_tr
     n_tr = _convert(train_path, tinker_train, max_train)
     n_va = _convert(val_path, tinker_val, 300)
 
-    # Also write a ready-to-run Tinker / Unsloth training config manifest
+    # Also write a ready-to-run Tinker / Unsloth training config manifest using relative paths
+    def _rel(p: Path) -> str:
+        try:
+            return p.resolve().relative_to(out_dir.resolve()).as_posix()
+        except ValueError:
+            return p.name
+
     manifest = {
         "base_model": "thinkingmachines/Inkling-2-Mini",
-        "train_file": str(tinker_train),
-        "val_file": str(tinker_val),
+        "train_file": _rel(tinker_train),
+        "val_file": _rel(tinker_val),
         "train_rows": n_tr,
         "val_rows": n_va,
         "lora_r": 16,
@@ -163,7 +169,22 @@ def export_tinker_format(train_path: Path, val_path: Path, out_dir: Path, max_tr
     return manifest_path
 
 
-def run_local_lora(train_path: Path, out_dir: Path, max_steps: int, rank: int) -> None:
+def build_completion_labels(input_ids: list[int], prompt_len: int) -> list[int]:
+    """Mask prompt tokens with -100 so loss is computed strictly on assistant completion tokens."""
+    clamped = max(0, min(prompt_len, len(input_ids)))
+    return [-100] * clamped + list(input_ids[clamped:])
+
+
+def run_local_lora(
+    train_path: Path,
+    out_dir: Path,
+    max_steps: int,
+    rank: int,
+    *,
+    trust_remote_code: bool = False,
+    revision: str | None = None,
+    completion_only_loss: bool = True,
+) -> None:
     try:
         import torch
         from peft import LoraConfig, get_peft_model
@@ -175,13 +196,18 @@ def run_local_lora(train_path: Path, out_dir: Path, max_steps: int, rank: int) -
         )
 
     model_id = "thinkingmachines/Inkling-2-Mini"
-    print(f"[PostTrain] Loading {model_id} with selective LoRA r={rank} on {RECOMMENDED_TARGET_MODULES}...", flush=True)
-    tokenizer = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
+    if trust_remote_code and not revision:
+        raise ValueError("Refusing trust_remote_code=True without an explicit pinned --revision commit SHA.")
+    print(f"[PostTrain] Loading {model_id} (revision={revision or 'default'}, trust_remote_code={trust_remote_code}) with selective LoRA r={rank} on {RECOMMENDED_TARGET_MODULES}...", flush=True)
+    hf_kwargs: dict[str, Any] = {"trust_remote_code": trust_remote_code}
+    if revision:
+        hf_kwargs["revision"] = revision
+    tokenizer = AutoTokenizer.from_pretrained(model_id, **hf_kwargs)
     model = AutoModelForCausalLM.from_pretrained(
         model_id,
         torch_dtype=torch.bfloat16,
         device_map="auto",
-        trust_remote_code=True,
+        **hf_kwargs,
     )
     model.gradient_checkpointing_enable()
 
@@ -204,11 +230,24 @@ def run_local_lora(train_path: Path, out_dir: Path, max_steps: int, rank: int) -
             if step >= max_steps:
                 break
             row = json.loads(line)
-            prompt_text = tokenizer.apply_chat_template(
-                row["messages"], tokenize=False, add_generation_prompt=False
+            msgs = row["messages"]
+            full_text = tokenizer.apply_chat_template(
+                msgs, tokenize=False, add_generation_prompt=False
             )
-            enc = tokenizer(prompt_text, return_tensors="pt", truncation=True, max_length=2048).to(model.device)
-            out = model(**enc, labels=enc["input_ids"])
+            enc = tokenizer(full_text, return_tensors="pt", truncation=True, max_length=2048).to(model.device)
+            input_ids = enc["input_ids"]
+            if completion_only_loss and len(msgs) >= 2 and msgs[-1].get("role") == "assistant":
+                prompt_text = tokenizer.apply_chat_template(
+                    msgs[:-1], tokenize=False, add_generation_prompt=True
+                )
+                prompt_ids = tokenizer(prompt_text, add_special_tokens=True, truncation=True, max_length=2048)["input_ids"]
+                masked = build_completion_labels(input_ids[0].tolist(), len(prompt_ids))
+                if not any(tok != -100 for tok in masked):
+                    continue
+                labels = torch.tensor([masked], dtype=input_ids.dtype, device=model.device)
+            else:
+                labels = input_ids
+            out = model(**enc, labels=labels)
             out.loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             optimizer.step()
@@ -230,6 +269,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     ap.add_argument("--max-steps", type=int, default=40)
     ap.add_argument("--rank", type=int, default=16)
+    ap.add_argument("--trust-remote-code", action="store_true", default=False)
+    ap.add_argument("--revision", default=None, help="Pinned Hugging Face commit SHA (required if --trust-remote-code)")
     args = ap.parse_args()
 
     if args.mode == "audit":
@@ -238,7 +279,14 @@ def main() -> None:
         m = export_tinker_format(args.train, args.val, args.out)
         print(f"Exported Tinker SFT package & manifest: {m}")
     elif args.mode == "train-local":
-        run_local_lora(args.train, args.out, args.max_steps, args.rank)
+        run_local_lora(
+            args.train,
+            args.out,
+            args.max_steps,
+            args.rank,
+            trust_remote_code=args.trust_remote_code,
+            revision=args.revision,
+        )
 
 
 if __name__ == "__main__":

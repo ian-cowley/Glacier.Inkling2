@@ -21,6 +21,7 @@ import hashlib
 import json
 import random
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -29,7 +30,7 @@ DATA_DIR = WORKSPACE_ROOT / "Data"
 OUT_DIR = Path(__file__).resolve().parent / "data"
 
 THINK_RE = re.compile(r"<think>\s*(.*?)\s*</think>", re.DOTALL)
-TOOL_CALL_RE = re.compile(r"<tool_call>\s*(\{.*?\})\s*</tool_call>", re.DOTALL)
+TOOL_CALL_SPAN_RE = re.compile(r"<tool_call>\s*(.*?)\s*</tool_call>", re.DOTALL)
 
 INKLING_GLACIER_SYSTEM = (
     "You are Glacier-Architect-Coder running on Inkling 2 Mini, the lead C# 13 / .NET 10 "
@@ -41,7 +42,7 @@ INKLING_GLACIER_SYSTEM = (
 )
 
 
-def convert_assistant_message(content: str) -> dict[str, Any]:
+def convert_assistant_message(content: str, stats_out: dict[str, int] | None = None) -> dict[str, Any]:
     """Convert Qwen-style `<think>` and `<tool_call>` text into Inkling-2-Mini native message."""
     reasoning_parts = [m.strip() for m in THINK_RE.findall(content) if m.strip()]
     cleaned = THINK_RE.sub("", content).strip()
@@ -49,43 +50,79 @@ def convert_assistant_message(content: str) -> dict[str, Any]:
     tool_calls: list[dict[str, Any]] = []
     call_idx = 0
 
-    def _extract_tc(match: re.Match[str]) -> str:
-        nonlocal call_idx
-        raw = match.group(1)
-        try:
-            obj = json.loads(raw)
-            name = obj.get("name")
-            args = obj.get("arguments", obj.get("args", {}))
-            if isinstance(args, str):
-                try:
-                    args = json.loads(args)
-                except json.JSONDecodeError:
-                    args = {"raw": args}
-            if isinstance(name, str) and isinstance(args, dict):
-                call_idx += 1
-                tool_calls.append(
-                    {
-                        "id": f"call_{call_idx}",
-                        "type": "function",
-                        "function": {"name": name, "arguments": args},
-                    }
-                )
-                return ""
-        except json.JSONDecodeError:
-            pass
-        return match.group(0)
+    bad_tool_calls = 0
 
-    cleaned = TOOL_CALL_RE.sub(_extract_tc, cleaned).strip()
+    def _extract_balanced_tool_calls(text: str) -> str:
+        nonlocal call_idx, bad_tool_calls
+        out_parts: list[str] = []
+        pos = 0
+        open_tag = "<tool_call>"
+        close_tag = "</tool_call>"
+        decoder = json.JSONDecoder()
+        while True:
+            start = text.find(open_tag, pos)
+            if start == -1:
+                out_parts.append(text[pos:])
+                break
+            out_parts.append(text[pos:start])
+            payload_start = start + len(open_tag)
+            ws = payload_start
+            while ws < len(text) and text[ws].isspace():
+                ws += 1
+            parsed = None
+            end_after_close = -1
+            if ws < len(text) and text[ws] == "{":
+                try:
+                    obj, rel_end = decoder.raw_decode(text, ws)
+                    after_json = rel_end
+                    while after_json < len(text) and text[after_json].isspace():
+                        after_json += 1
+                    if text.startswith(close_tag, after_json):
+                        parsed = obj
+                        end_after_close = after_json + len(close_tag)
+                except json.JSONDecodeError:
+                    pass
+            if isinstance(parsed, dict):
+                name = parsed.get("name")
+                args = parsed.get("arguments", parsed.get("args", {}))
+                if isinstance(args, str):
+                    try:
+                        args = json.loads(args)
+                    except json.JSONDecodeError:
+                        args = {"raw": args}
+                if isinstance(name, str) and isinstance(args, dict):
+                    call_idx += 1
+                    tool_calls.append(
+                        {
+                            "id": f"call_{call_idx}",
+                            "type": "function",
+                            "function": {"name": name, "arguments": args},
+                        }
+                    )
+                    pos = end_after_close
+                    continue
+            bad_tool_calls += 1
+            close_idx = text.find(close_tag, payload_start)
+            if close_idx == -1:
+                out_parts.append(text[start:])
+                break
+            out_parts.append(text[start : close_idx + len(close_tag)])
+            pos = close_idx + len(close_tag)
+        return "".join(out_parts)
+
+    cleaned = _extract_balanced_tool_calls(cleaned).strip()
 
     msg: dict[str, Any] = {"role": "assistant", "content": cleaned}
     if reasoning_parts:
         msg["reasoning_content"] = "\n\n".join(reasoning_parts)
     if tool_calls:
         msg["tool_calls"] = tool_calls
+    if bad_tool_calls and stats_out is not None:
+        stats_out["bad_tool_calls"] = stats_out.get("bad_tool_calls", 0) + bad_tool_calls
     return msg
 
 
-def normalize_trajectory(row: dict[str, Any], source: str) -> dict[str, Any] | None:
+def normalize_trajectory(row: dict[str, Any], source: str, stats_out: dict[str, int] | None = None) -> dict[str, Any] | None:
     msgs = row.get("messages")
     if not isinstance(msgs, list) or len(msgs) < 2:
         return None
@@ -106,7 +143,7 @@ def normalize_trajectory(row: dict[str, Any], source: str) -> dict[str, Any] | N
                 return None
             out_msgs.append({"role": "user", "content": content})
         elif role == "assistant":
-            converted = convert_assistant_message(content)
+            converted = convert_assistant_message(content, stats_out=stats_out)
             if converted.get("tool_calls"):
                 last_tool_name = converted["tool_calls"][-1]["function"]["name"]
             if not converted["content"] and not converted.get("tool_calls"):
@@ -130,7 +167,23 @@ def normalize_trajectory(row: dict[str, Any], source: str) -> dict[str, Any] | N
     return {"messages": out_msgs, "source": source}
 
 
+def compute_split_sizes(total: int) -> tuple[int, int]:
+    """Compute (train_size, val_size) ensuring train stays non-empty for small corpora."""
+    if total <= 0:
+        return 0, 0
+    if total == 1:
+        return 1, 0
+    val_size = min(300, max(1, total // 20))
+    if total > 100:
+        val_size = min(300, max(50, total // 20))
+    val_size = min(val_size, total - 1)
+    return total - val_size, val_size
+
+
 def build_datasets() -> None:
+    if not DATA_DIR.is_dir():
+        print(f"[ERROR] Source Data directory not found: {DATA_DIR}", file=sys.stderr)
+        raise SystemExit(1)
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     sources = [
@@ -144,6 +197,8 @@ def build_datasets() -> None:
     seen_hashes: set[str] = set()
     curated: list[dict[str, Any]] = []
     stats: dict[str, int] = {}
+    malformed_lines = 0
+    bad_tool_call_total = 0
 
     for filename, cap in sources:
         path = DATA_DIR / filename
@@ -160,12 +215,19 @@ def build_datasets() -> None:
                 try:
                     row = json.loads(line)
                 except json.JSONDecodeError:
+                    malformed_lines += 1
                     continue
-                norm = normalize_trajectory(row, filename)
+                row_stats: dict[str, int] = {}
+                norm = normalize_trajectory(row, filename, stats_out=row_stats)
+                bad_tool_call_total += row_stats.get("bad_tool_calls", 0)
                 if not norm:
                     continue
-                first_user = next((m["content"] for m in norm["messages"] if m["role"] == "user"), "")
-                h = hashlib.sha256(first_user.strip().lower().encode("utf-8")).hexdigest()[:16]
+                conv_key = json.dumps(
+                    [(m.get("role", ""), m.get("content", ""), m.get("tool_calls")) for m in norm["messages"]],
+                    ensure_ascii=False,
+                    sort_keys=True,
+                )
+                h = hashlib.sha256(conv_key.encode("utf-8")).hexdigest()
                 if h in seen_hashes:
                     continue
                 seen_hashes.add(h)
@@ -176,7 +238,7 @@ def build_datasets() -> None:
     rng = random.Random(42)
     rng.shuffle(curated)
 
-    val_size = min(300, max(50, len(curated) // 20))
+    _, val_size = compute_split_sizes(len(curated))
     val_rows = curated[:val_size]
     train_rows = curated[val_size:]
 
@@ -288,6 +350,8 @@ def build_datasets() -> None:
         "total_curated": len(curated),
         "train_rows": len(train_rows),
         "val_rows": len(val_rows),
+        "malformed_lines": malformed_lines,
+        "bad_tool_calls": bad_tool_call_total,
         "by_source": stats,
         "eval_cases": len(eval_suite),
     }

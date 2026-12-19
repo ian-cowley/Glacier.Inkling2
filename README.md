@@ -37,12 +37,12 @@
 
 ## 1. Key Architectural & Systems Discoveries
 
-Inspection of `thinkingmachines/Inkling-2-Mini` (`config.json`) and `llama.cpp`'s `src/models/inkling2-loop.cpp` revealed four high-leverage optimization opportunities missed by default setups:
+Inspection of `thinkingmachines/Inkling-2-Mini` (`config.json`) and `llama.cpp`'s `src/models/inkling2-loop.cpp` revealed four high-impact optimization opportunities missed by default setups:
 
-1. **Looped-Core-First GPU MoE Offloading (3× VRAM Leverage on 8 GB GPUs)**:
+1. **Looped-Core-First GPU MoE Offloading (3× VRAM Efficiency on 8 GB GPUs)**:
    - Inkling 2 Mini has **24 physical layers**, where physical layers `6..17` (12 core layers) execute **3 times per token** (`6 + 12×3 + 6 = 48` logical layers).
    - Standard `-ncmoe N` / `--n-cpu-moe N` offloads the *first N* physical layers (`0..N-1`), wasting VRAM on Prelude/Epilogue layers that run only **1× per token**.
-   - By regex-pinning **only the looped core (`blk.6..13`)** to an 8 GB RTX 4060 Laptop GPU (`-ot "blk\.([0-5]|1[4-9]|2[0-3])\.ffn_.*_exps.=CPU"`) while keeping Prelude/Epilogue MoE experts on Ryzen AI 9 HX 370 AVX-512 CPU, every GiB of VRAM delivers **3× the compute leverage**:
+   - By regex-pinning **only the looped core (`blk.6..13`)** to an 8 GB RTX 4060 Laptop GPU (`-ot "blk\.([0-5]|1[4-9]|2[0-3])\.ffn_.*_exps.=CPU"`) while keeping Prelude/Epilogue MoE experts on Ryzen AI 9 HX 370 AVX-512 CPU, every GiB of VRAM delivers **3× the compute efficiency**:
      - Naive `--cpu-moe`: `pp512 = 274.9 tok/s`, `tg64 = 17.02 tok/s`
      - **Looped-Core-First (8 core layers = 24 logical passes on GPU)**: `pp512 = 372.46 tok/s (+35.5%)`, **`tg64 = 22.19 tok/s (+30.4%)`**!
    - For sustained live `llama-server` serving on Windows WDDM (8 GB VRAM), **two default traps cut live speed in half**:

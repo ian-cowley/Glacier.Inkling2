@@ -35,10 +35,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
+import threading
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -85,14 +88,25 @@ class WorkspaceResearchIndex:
 
     def _build_file_index(self) -> None:
         exts = {".cs", ".md", ".py"}
-        skip_dirs = {".git", "bin", "obj", "node_modules", ".vs", "packages", "Data", "models", "inkling2"}
+        skip_dirs = {".git", "bin", "obj", "node_modules", ".vs", "packages", "Data", "models", "inkling2", "secrets"}
+        secret_patterns = (".env", ".vault", ".key", ".pem", "secret", "credential", "password", "token")
+        root_resolved = self.root.resolve()
         files: list[Path] = []
-        for dirpath, dirnames, filenames in os.walk(self.root):
+        for dirpath, dirnames, filenames in os.walk(root_resolved):
             dirnames[:] = [d for d in dirnames if d not in skip_dirs and not d.startswith(".")]
             for fn in filenames:
-                p = Path(dirpath) / fn
-                if p.suffix.lower() in exts:
-                    files.append(p)
+                low_fn = fn.lower()
+                if any(pat in low_fn for pat in secret_patterns):
+                    continue
+                p = (Path(dirpath) / fn)
+                if p.suffix.lower() not in exts:
+                    continue
+                try:
+                    resolved = p.resolve()
+                    resolved.relative_to(root_resolved)
+                except (OSError, ValueError):
+                    continue
+                files.append(resolved)
         self._file_index = files
 
     def extract_queries(self, text: str) -> list[str]:
@@ -135,17 +149,22 @@ class WorkspaceResearchIndex:
         seen_sources: set[str] = set()
         used_chars = 0
 
+        root_resolved = self.root.resolve()
         for q in queries:
-            q_clean = q.split("<")[0].split("/")[-1]
-            # 1. Exact filename match
-            matched_files = [
-                p for p in self._file_index
-                if p.name.lower() == q_clean.lower()
-                or q.replace("\\", "/").lower() in str(p).replace("\\", "/").lower()
-            ]
+            q_clean = q.split("<")[0].split("/")[-1].strip()
+            q_norm = q.replace("\\", "/").strip("/")
+            # 1. Exact filename or canonical path-segment match (no arbitrary substring leak)
+            matched_files: list[Path] = []
+            for p in self._file_index:
+                try:
+                    rel_norm = str(p.resolve().relative_to(root_resolved)).replace("\\", "/")
+                except (OSError, ValueError):
+                    continue
+                if p.name.lower() == q_clean.lower() or rel_norm.lower() == q_norm.lower() or rel_norm.lower().endswith("/" + q_norm.lower()):
+                    matched_files.append(p)
             if matched_files:
                 target = matched_files[0]
-                rel = str(target.relative_to(self.root)).replace("\\", "/")
+                rel = str(target.relative_to(root_resolved)).replace("\\", "/")
                 if rel in seen_sources:
                     continue
                 try:
@@ -169,7 +188,7 @@ class WorkspaceResearchIndex:
             for p in self._file_index:
                 if p.suffix.lower() not in {".cs", ".md"}:
                     continue
-                rel = str(p.relative_to(self.root)).replace("\\", "/")
+                rel = str(p.relative_to(root_resolved)).replace("\\", "/")
                 if rel in seen_sources:
                     continue
                 try:
@@ -204,9 +223,17 @@ class WorkspaceResearchIndex:
         return snippets
 
 
+def _is_http_url(url: str) -> bool:
+    try:
+        parsed = urllib.parse.urlparse(url)
+        return parsed.scheme in ("http", "https") and bool(parsed.netloc)
+    except Exception:
+        return False
+
+
 def query_glacier_oracle(oracle_url: str, prompt: str, timeout: float = 8.0) -> str | None:
     """Optionally query local Glacier.Oracle (Gemini Grounded Arbiter) for external research."""
-    if not oracle_url:
+    if not oracle_url or not _is_http_url(oracle_url):
         return None
     payload = json.dumps({"question": prompt[:600], "context": "Inkling 2 Mini research injection"}).encode("utf-8")
     req = urllib.request.Request(
@@ -238,9 +265,17 @@ def compact_context(messages: list[dict[str, Any]], max_tokens: int, keep_recent
         return messages, {"compacted": False, "tokens_before": before_tok, "tokens_after": before_tok}
 
     head = [messages[0]] if messages and messages[0].get("role") == "system" else []
-    rest = messages[1:] if head else messages
-    middle = rest[:-keep_recent]
-    tail = rest[-keep_recent:]
+    rest = messages[1:] if head else list(messages)
+    keep_recent = max(0, keep_recent)
+    if keep_recent == 0:
+        middle = rest
+        tail: list[dict[str, Any]] = []
+    else:
+        middle = rest[:-keep_recent]
+        tail = rest[-keep_recent:]
+
+    if not middle:
+        return messages, {"compacted": False, "tokens_before": before_tok, "tokens_after": before_tok}
 
     digest_lines = ["[Compacted conversation history digest — earlier turns summarized to protect KV budget]:"]
     for m in middle:
@@ -250,7 +285,15 @@ def compact_context(messages: list[dict[str, Any]], max_tokens: int, keep_recent
             txt = txt[:177] + "..."
         digest_lines.append(f"- {role}: {txt}")
 
-    compacted = head + [{"role": "user", "content": "\n".join(digest_lines)}] + tail
+    digest_content = "\n".join(digest_lines)
+    if tail and tail[0].get("role") == "user":
+        merged_tail_first = {
+            **tail[0],
+            "content": digest_content + "\n\n" + str(tail[0].get("content", "")),
+        }
+        compacted = head + [merged_tail_first] + tail[1:]
+    else:
+        compacted = head + [{"role": "user", "content": digest_content}] + tail
     after_tok = estimate_tokens(compacted)
     return compacted, {
         "compacted": True,
@@ -266,7 +309,9 @@ def choose_reasoning_effort(user_text: str, explicit: Any = None) -> float:
         if isinstance(explicit, str) and explicit.lower() in effort_map:
             return effort_map[explicit.lower()]
         try:
-            return max(0.0, min(0.99, float(explicit)))
+            val = float(explicit)
+            if math.isfinite(val):
+                return max(0.0, min(0.99, val))
         except (TypeError, ValueError):
             pass
     low = user_text.lower()
@@ -284,6 +329,7 @@ class ResearchProxyServer:
         self.max_context_tokens = max_context_tokens
         self.enable_research = enable_research
         self.index = WorkspaceResearchIndex(WORKSPACE_ROOT)
+        self._stats_lock = threading.Lock()
         self.stats = {
             "requests": 0,
             "research_injections": 0,
@@ -291,26 +337,52 @@ class ResearchProxyServer:
             "indexed_files": len(self.index._file_index),
         }
 
-    def handle_chat_completion(self, req_body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
-        t0 = time.perf_counter()
-        self.stats["requests"] += 1
+    def get_stats(self) -> dict[str, int]:
+        with self._stats_lock:
+            return dict(self.stats)
 
-        messages = list(req_body.get("messages") or [])
+    @staticmethod
+    def _coerce_bool(val: Any, default: bool = False) -> bool:
+        if isinstance(val, bool):
+            return val
+        if isinstance(val, (int, float)):
+            return val != 0
+        if isinstance(val, str):
+            low = val.strip().lower()
+            if low in ("true", "1", "yes", "on"):
+                return True
+            if low in ("false", "0", "no", "off", ""):
+                return False
+        return default
+
+    def handle_chat_completion(self, req_body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+        if not isinstance(req_body, dict):
+            return 400, {"error": "request body must be a JSON object"}
+        t0 = time.perf_counter()
+        with self._stats_lock:
+            self.stats["requests"] += 1
+
+        req_copy = dict(req_body)
+        raw_msgs = req_copy.get("messages")
+        if raw_msgs is not None and not isinstance(raw_msgs, list):
+            return 400, {"error": "messages must be a list"}
+        messages = list(raw_msgs or [])
         if not messages or messages[0].get("role") != "system":
             messages.insert(0, {"role": "system", "content": STATIC_GLACIER_SYSTEM})
 
         # 1. Context compaction (preserves static prefix at index 0 for KV cache reuse)
         messages, compact_info = compact_context(messages, self.max_context_tokens)
         if compact_info["compacted"]:
-            self.stats["compactions"] += 1
+            with self._stats_lock:
+                self.stats["compactions"] += 1
 
         # 2. Live research injection right before the latest user message
         last_user_idx = max((i for i, m in enumerate(messages) if m.get("role") == "user"), default=-1)
         last_user_text = str(messages[last_user_idx].get("content", "")) if last_user_idx >= 0 else ""
 
         research_snippets: list[dict[str, str]] = []
-        inject_flag = req_body.pop("glacier_research_inject", self.enable_research)
-        use_oracle = req_body.pop("glacier_use_oracle", False)
+        inject_flag = self._coerce_bool(req_copy.pop("glacier_research_inject", self.enable_research), self.enable_research)
+        use_oracle = self._coerce_bool(req_copy.pop("glacier_use_oracle", False), False)
 
         if inject_flag and last_user_idx >= 0:
             research_snippets = self.index.search(last_user_text)
@@ -321,7 +393,8 @@ class ResearchProxyServer:
                         {"query": "oracle", "source": "Glacier.Oracle", "status": "ORACLE_GROUNDED", "excerpt": oracle_res}
                     )
             if research_snippets:
-                self.stats["research_injections"] += 1
+                with self._stats_lock:
+                    self.stats["research_injections"] += 1
                 evidence_blocks = ["<research_evidence>"]
                 for sn in research_snippets:
                     evidence_blocks.append(
@@ -335,19 +408,32 @@ class ResearchProxyServer:
                 }
 
         # 3. Dynamic reasoning_effort routing (native to Inkling 2 Mini's chat_template.jinja)
-        explicit_effort = req_body.get("reasoning_effort")
+        explicit_effort = req_copy.get("reasoning_effort")
+        raw_ctk = req_copy.get("chat_template_kwargs")
+        if raw_ctk is not None and not isinstance(raw_ctk, dict):
+            return 400, {"error": "chat_template_kwargs must be an object"}
         if explicit_effort is None:
-            explicit_effort = (req_body.get("chat_template_kwargs") or {}).get("reasoning_effort")
+            explicit_effort = (raw_ctk or {}).get("reasoning_effort")
         effort = choose_reasoning_effort(last_user_text, explicit_effort)
 
-        upstream_payload = dict(req_body)
+        upstream_payload = dict(req_copy)
         upstream_payload["messages"] = messages
         upstream_payload.setdefault("temperature", 1.0)
         upstream_payload.setdefault("top_p", 1.0)
         upstream_payload.setdefault("min_p", 0.0)
+        raw_max_tokens = upstream_payload.get("max_tokens", 2048)
+        if isinstance(raw_max_tokens, bool):
+            return 400, {"error": "max_tokens must be a positive integer"}
+        try:
+            max_tokens_val = int(raw_max_tokens) if raw_max_tokens is not None else 2048
+        except (TypeError, ValueError):
+            return 400, {"error": "max_tokens must be a positive integer"}
+        if max_tokens_val <= 0:
+            return 400, {"error": "max_tokens must be a positive integer"}
         # Ensure thinking budget doesn't starve final content when reasoning_effort >= 0.7
-        if effort >= 0.7 and int(upstream_payload.get("max_tokens", 2048)) < 2560:
-            upstream_payload["max_tokens"] = 3072
+        if effort >= 0.7 and max_tokens_val < 2560:
+            max_tokens_val = 3072
+        upstream_payload["max_tokens"] = max_tokens_val
         upstream_payload["chat_template_kwargs"] = {
             **dict(upstream_payload.get("chat_template_kwargs") or {}),
             "reasoning_effort": effort,
@@ -396,7 +482,7 @@ def make_handler(server_ctx: ResearchProxyServer):
 
         def do_GET(self) -> None:
             if self.path == "/health":
-                self._send_json(200, {"status": "ok", "upstream": server_ctx.upstream_url, "stats": server_ctx.stats})
+                self._send_json(200, {"status": "ok", "upstream": server_ctx.upstream_url, "stats": server_ctx.get_stats()})
                 return
             if self.path == "/v1/models":
                 self._send_json(
@@ -410,15 +496,36 @@ def make_handler(server_ctx: ResearchProxyServer):
             self._send_json(404, {"error": "not found"})
 
         def do_POST(self) -> None:
+            max_body_bytes = 4 * 1024 * 1024  # 4 MiB cap
             if self.path != "/v1/chat/completions":
                 self._send_json(404, {"error": "not found"})
                 return
-            length = int(self.headers.get("Content-Length", "0"))
+            raw_len = self.headers.get("Content-Length")
+            if raw_len is None:
+                self._send_json(400, {"error": "missing Content-Length header"})
+                return
+            try:
+                length = int(raw_len.strip())
+            except ValueError:
+                self._send_json(400, {"error": "invalid Content-Length header"})
+                return
+            if length < 0:
+                self._send_json(400, {"error": "negative Content-Length"})
+                return
+            if length > max_body_bytes:
+                self._send_json(413, {"error": f"payload too large (max {max_body_bytes} bytes)"})
+                return
             raw = self.rfile.read(length)
+            if len(raw) != length:
+                self._send_json(400, {"error": "incomplete request body"})
+                return
             try:
                 body = json.loads(raw.decode("utf-8"))
-            except json.JSONDecodeError as e:
+            except (UnicodeDecodeError, json.JSONDecodeError) as e:
                 self._send_json(400, {"error": f"invalid json: {e}"})
+                return
+            if not isinstance(body, dict):
+                self._send_json(400, {"error": "JSON body must be an object"})
                 return
             code, res = server_ctx.handle_chat_completion(body)
             self._send_json(code, res)

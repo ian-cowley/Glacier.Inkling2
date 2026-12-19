@@ -15,11 +15,13 @@ CVEC="${INKLING_CVEC:-$HOME/inkling2/adapters/glacier_pass23_cvec.gguf}"
 CTX="${INKLING_CTX:-262144}"
 PORT="${INKLING_PORT:-8085}"
 
+HOST="${INKLING_HOST:-127.0.0.1}"
+
 ARGS=(
   -m "$MODEL"
   --jinja -ngl 99 -fa on -np 1
   -c "$CTX" -ctk q8_0 -ctv q8_0 -ub 512
-  --host 0.0.0.0 --port "$PORT"
+  --host "$HOST" --port "$PORT"
   --temp 1.0 --top-p 1.0 --top-k 0 --min-p 0.0
 )
 
